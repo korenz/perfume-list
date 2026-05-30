@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ממשק הזמנות בשמים</title>
+  <style>
+    /* Reset */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: #f5f0eb;
+      color: #2c2c2c;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    /* Header */
+    .app-header {
+      text-align: center;
+      padding: 20px 0 24px;
+    }
+    .app-header h1 {
+      font-size: 1.8rem;
+      color: #6b3f6b;
+      letter-spacing: 1px;
+    }
+    .app-header p {
+      color: #888;
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    /* Cards */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #6b3f6b;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Form */
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 140px;
+    }
+    .form-group label {
+      font-size: 0.82rem;
+      color: #666;
+      font-weight: 600;
+    }
+    .form-group input,
+    .form-group select {
+      padding: 10px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      direction: rtl;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #6b3f6b;
+    }
+
+    /* Perfume row (select + add button) */
+    .perfume-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .perfume-row select { flex: 1; }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #6b3f6b; color: #fff; }
+    .btn-primary:hover { background: #572e57; }
+    .btn-success { background: #27ae60; color: #fff; padding: 8px 14px; font-size: 0.88rem; }
+    .btn-success:hover { background: #1e8449; }
+    .btn-danger  { background: #e74c3c; color: #fff; padding: 8px 14px; font-size: 0.88rem; }
+    .btn-danger:hover  { background: #c0392b; }
+    .btn-icon { background: #ede0ed; color: #6b3f6b; padding: 8px 12px; font-size: 1rem; border-radius: 8px; }
+    .btn-icon:hover { background: #d4b8d4; }
+    .btn-add-order { align-self: flex-end; min-width: 120px; }
+
+    /* Tables */
+    .table-wrapper { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th {
+      background: #f5f0eb;
+      color: #6b3f6b;
+      font-weight: 700;
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 2px solid #e0d0e0;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0e8f0;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fdf7fd; }
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Badge */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .badge-pending   { background: #fef3cd; color: #856404; }
+    .badge-completed { background: #d1f2eb; color: #0e6655; }
+
+    /* Collapsible completed section */
+    .section-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #6b3f6b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: right;
+      padding: 0;
+    }
+    .section-toggle .arrow { transition: transform 0.2s; font-style: normal; }
+    .section-toggle.open .arrow { transform: rotate(90deg); }
+    .collapsible-content { display: none; margin-top: 16px; }
+    .collapsible-content.open { display: block; }
+
+    /* Count badge */
+    .count-badge {
+      background: #6b3f6b;
+      color: #fff;
+      border-radius: 12px;
+      padding: 1px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      color: #aaa;
+      padding: 28px 0;
+      font-size: 0.95rem;
+    }
+
+    /* Fragella Search */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .search-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1.5px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      direction: rtl;
+      transition: border-color 0.2s;
+    }
+    .search-row input:focus {
+      outline: none;
+      border-color: #6b3f6b;
+    }
+    .search-hint {
+      font-size: 0.78rem;
+      color: #aaa;
+      margin-bottom: 12px;
+    }
+    .perfume-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .perfume-card {
+      border: 1.5px solid #e0d0e0;
+      border-radius: 10px;
+      padding: 12px 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+      background: #fff;
+    }
+    .perfume-card:hover {
+      border-color: #6b3f6b;
+      box-shadow: 0 3px 12px rgba(107,63,107,0.15);
+    }
+    .perfume-card.selected {
+      border-color: #6b3f6b;
+      background: #fdf7fd;
+      box-shadow: 0 3px 12px rgba(107,63,107,0.2);
+    }
+    .perfume-card img {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      margin-bottom: 8px;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .perfume-card-name {
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: #2c2c2c;
+      line-height: 1.3;
+      margin-bottom: 3px;
+    }
+    .perfume-card-brand {
+      color: #888;
+      font-size: 0.75rem;
+    }
+    .perfume-card-select-hint {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: #6b3f6b;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .perfume-card:hover .perfume-card-select-hint,
+    .perfume-card.selected .perfume-card-select-hint {
+      opacity: 1;
+    }
+    .search-status {
+      font-size: 0.82rem;
+      color: #888;
+      margin-top: 8px;
+    }
+
+    /* Mobile */
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      .form-row { flex-direction: column; }
+      .form-group { min-width: unset; width: 100%; }
+      .btn-add-order { width: 100%; }
+      th, td { padding: 8px 8px; font-size: 0.85rem; }
+      .btn { padding: 10px 12px; font-size: 0.85rem; }
+      .perfume-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+      .perfume-card img { width: 64px; height: 64px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-header">
+    <h1>🌸 ממשק הזמנות בשמים</h1>
+    <p id="today-date"></p>
+  </div>
+
+  <!-- Add Order Form -->
+  <div class="card">
+    <div class="card-title">📝 הזנת הזמנה חדשה</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="customer-name">שם לקוח</label>
+        <input type="text" id="customer-name" placeholder="הזן שם לקוח" />
+      </div>
+      <div class="form-group">
+        <label for="perfume-select">בושם</label>
+        <div class="perfume-row">
+          <select id="perfume-select"></select>
+          <button class="btn btn-icon" id="add-perfume-btn" title="הוסף בושם חדש">＋</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="order-price">מחיר (₪)</label>
+        <input type="number" id="order-price" placeholder="0" min="0" step="0.01" />
+      </div>
+      <button class="btn btn-primary btn-add-order" id="submit-order-btn">הוסף הזמנה</button>
+    </div>
+    <p id="form-error" style="color:#e74c3c;font-size:0.85rem;margin-top:8px;display:none;"></p>
+  </div>
+
+  <!-- Fragella Perfume Search -->
+  <div class="card">
+    <div class="card-title">🔍 חיפוש בשמים — Fragella</div>
+    <div class="search-row">
+      <input type="text" id="fragella-search-input" placeholder="הקלד שם בושם ולחץ חפש..." />
+      <button class="btn btn-primary" id="fragella-search-btn">חפש</button>
+    </div>
+    <div class="search-hint">לחיצה על בושם תוסיף אותו לרשימה ותבחר אותו בטופס למעלה</div>
+    <div id="fragella-results"></div>
+    <div id="search-status" class="search-status"></div>
+  </div>
+
+  <!-- Pending Orders -->
+  <div class="card">
+    <div class="card-title">
+      📋 הזמנות ממתינות
+      <span class="count-badge" id="pending-count">0</span>
+    </div>
+    <div class="table-wrapper">
+      <div id="pending-orders-container"></div>
+    </div>
+  </div>
+
+  <!-- Completed Orders -->
+  <div class="card">
+    <button class="section-toggle" id="completed-toggle">
+      <i class="arrow">▶</i>
+      ✅ הזמנות שהושלמו
+      <span class="count-badge" id="completed-count">0</span>
+    </button>
+    <div class="collapsible-content" id="completed-content">
+      <div class="table-wrapper">
+        <div id="completed-orders-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- DATA LAYER ---
+    const ORDERS_KEY  = 'perfume-orders';
+    const PERFUMES_KEY = 'perfume-list';
+
+    const DEFAULT_PERFUMES = [
+      'Chanel No. 5', 'Dior Sauvage', 'Yves Saint Laurent Black Opium',
+      'Lancôme La Vie Est Belle', 'Hugo Boss Bottled'
+    ];
+
+    function loadOrders() {
+      try { return JSON.parse(localStorage.getItem(ORDERS_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function saveOrders(orders) {
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+    }
+
+    function loadPerfumes() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(PERFUMES_KEY));
+        return Array.isArray(stored) && stored.length ? stored : [...DEFAULT_PERFUMES];
+      } catch { return [...DEFAULT_PERFUMES]; }
+    }
+
+    function savePerfumes(perfumes) {
+      localStorage.setItem(PERFUMES_KEY, JSON.stringify(perfumes));
+    }
+
+    // --- STATE ---
+    let orders   = loadOrders();
+    let perfumes = loadPerfumes();
+
+    // --- HELPERS ---
+    function formatDate(isoString) {
+      const d = new Date(isoString);
+      return d.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function formatPrice(price) {
+      return '₪' + Number(price).toFixed(2);
+    }
+
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- RENDER ---
+    function renderPerfumeSelect() {
+      const sel = document.getElementById('perfume-select');
+      const current = sel.value;
+      sel.innerHTML = perfumes.map(p =>
+        `<option value="${p}" ${p === current ? 'selected' : ''}>${p}</option>`
+      ).join('');
+    }
+
+    function buildTable(filteredOrders, isCompleted) {
+      if (!filteredOrders.length) {
+        return `<div class="empty-state">${isCompleted ? 'אין הזמנות שהושלמו עדיין' : 'אין הזמנות ממתינות'}</div>`;
+      }
+      const rows = filteredOrders.map(o => `
+        <tr>
+          <td>${escapeHtml(o.customer)}</td>
+          <td>${escapeHtml(o.perfume)}</td>
+          <td>${formatPrice(o.price)}</td>
+          <td>${formatDate(o.createdAt)}</td>
+          <td>
+            <span class="badge ${o.status === 'ממתין' ? 'badge-pending' : 'badge-completed'}">${o.status}</span>
+          </td>
+          <td>
+            <div class="actions-cell">
+              ${!isCompleted ? `<button class="btn btn-success" data-action="complete" data-id="${escapeHtml(o.id)}">✓ הושלם</button>` : ''}
+              <button class="btn btn-danger" data-action="delete" data-id="${escapeHtml(o.id)}">🗑 מחק</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>לקוח</th>
+              <th>בושם</th>
+              <th>מחיר</th>
+              <th>תאריך</th>
+              <th>סטטוס</th>
+              <th>פעולות</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function render() {
+      const pending   = orders.filter(o => o.status === 'ממתין');
+      const completed = orders.filter(o => o.status === 'הושלם');
+
+      document.getElementById('pending-count').textContent   = pending.length;
+      document.getElementById('completed-count').textContent = completed.length;
+      document.getElementById('pending-orders-container').innerHTML   = buildTable(pending, false);
+      document.getElementById('completed-orders-container').innerHTML = buildTable(completed, true);
+    }
+
+    // --- ACTIONS ---
+    function addOrder() {
+      const customer = document.getElementById('customer-name').value.trim();
+      const perfume  = document.getElementById('perfume-select').value;
+      const price    = parseFloat(document.getElementById('order-price').value);
+      const errEl    = document.getElementById('form-error');
+
+      if (!customer) { showError('נא להזין שם לקוח'); return; }
+      if (!perfume)   { showError('נא לבחור בושם'); return; }
+      if (isNaN(price) || price < 0) { showError('נא להזין מחיר תקין'); return; }
+
+      errEl.style.display = 'none';
+
+      orders.unshift({
+        id: generateId(),
+        customer,
+        perfume,
+        price,
+        status: 'ממתין',
+        createdAt: new Date().toISOString()
+      });
+
+      saveOrders(orders);
+
+      document.getElementById('customer-name').value = '';
+      document.getElementById('order-price').value   = '';
+
+      render();
+    }
+
+    function showError(msg) {
+      const errEl = document.getElementById('form-error');
+      errEl.textContent   = msg;
+      errEl.style.display = 'block';
+    }
+
+    function completeOrder(id) {
+      orders = orders.map(o => o.id === id ? { ...o, status: 'הושלם' } : o);
+      saveOrders(orders);
+      render();
+    }
+
+    function deleteOrder(id) {
+      if (!confirm('האם למחוק הזמנה זו?')) return;
+      orders = orders.filter(o => o.id !== id);
+      saveOrders(orders);
+      render();
+    }
+
+    function addNewPerfume() {
+      const name = prompt('הזן שם הבושם החדש:');
+      if (!name || !name.trim()) return;
+      const trimmed = name.trim();
+      if (trimmed.length > 100) { alert('שם הבושם ארוך מדי (מקסימום 100 תווים)'); return; }
+      if (perfumes.includes(trimmed)) { alert('בושם זה כבר קיים ברשימה'); return; }
+      perfumes.push(trimmed);
+      savePerfumes(perfumes);
+      renderPerfumeSelect();
+      document.getElementById('perfume-select').value = trimmed;
+    }
+
+    // --- FRAGELLA API ---
+    const FRAGELLA_API_KEY  = '4173d79ad3b38b73b8f08f58b8c628dbf725a0ba777f913fef333f9b66ce0140';
+    const FRAGELLA_CACHE_KEY = 'fragella-cache';
+    const CACHE_TTL          = 7 * 24 * 60 * 60 * 1000; // 7 ימים
+
+    function loadSearchCache() {
+      try { return JSON.parse(localStorage.getItem(FRAGELLA_CACHE_KEY)) || {}; }
+      catch { return {}; }
+    }
+
+    function saveSearchCache(cache) {
+      try { localStorage.setItem(FRAGELLA_CACHE_KEY, JSON.stringify(cache)); }
+      catch { /* storage full — skip cache */ }
+    }
+
+    async function apiGet(url) {
+      let resp;
+      try {
+        resp = await fetch(url, { headers: { 'x-api-key': FRAGELLA_API_KEY } });
+      } catch {
+        throw new Error('שגיאת רשת — נסה דרך שרת: python -m http.server 8081');
+      }
+      if (!resp.ok) throw new Error(`שגיאת שרת ${resp.status}`);
+      return resp.json();
+    }
+
+    function extractResults(data) {
+      const arr = Array.isArray(data) ? data
+                : data.fragrances || data.results || data.data || [];
+      return arr;
+    }
+
+    async function searchFragella(query) {
+      const cache = loadSearchCache();
+      const key   = query.toLowerCase().trim();
+
+      if (cache[key] && Date.now() - cache[key].timestamp < CACHE_TTL) {
+        document.getElementById('search-status').textContent = '(מתוך cache — לא נוצלה בקשה)';
+        return cache[key].results;
+      }
+
+      document.getElementById('search-status').textContent = '';
+
+      // נסה קודם חיפוש לפי מותג (מחזיר עד 10 מוצרים של אותה חברה)
+      let results = [];
+      try {
+        const brandData = await apiGet(
+          `https://api.fragella.com/api/v1/brands/${encodeURIComponent(query)}`
+        );
+        const brandResults = extractResults(brandData);
+        if (brandResults.length > 0) {
+          results = brandResults.slice(0, 10);
+          document.getElementById('search-status').textContent = `מציג ${results.length} בשמים של ${query}`;
+        }
+      } catch { /* לא נמצא מותג — נמשיך לחיפוש רגיל */ }
+
+      // אם לא נמצא כמותג — חיפוש רגיל לפי שם
+      if (results.length === 0) {
+        const fragData = await apiGet(
+          `https://api.fragella.com/api/v1/fragrances?search=${encodeURIComponent(query)}&limit=10`
+        );
+        results = extractResults(fragData).slice(0, 10);
+      }
+
+      if (results.length > 0) console.log('[Fragella] שדות:', Object.keys(results[0]));
+
+      cache[key] = { results, timestamp: Date.now() };
+      saveSearchCache(cache);
+      return results;
+    }
+
+    function getField(f, ...keys) {
+      for (const k of keys) {
+        const v = f[k];
+        if (v !== undefined && v !== null && v !== '') return v;
+      }
+      return '';
+    }
+
+    function renderSearchResults(results) {
+      const container = document.getElementById('fragella-results');
+      if (!results.length) {
+        container.innerHTML = '<div class="empty-state">לא נמצאו בשמים לחיפוש זה</div>';
+        return;
+      }
+
+      const selectedPerfume = document.getElementById('perfume-select').value;
+
+      container.innerHTML = `<div class="perfume-grid">${
+        results.map(f => {
+          const name  = getField(f, 'Name', 'name', 'fragrance_name');
+          const brand = getField(f, 'Brand', 'brand', 'house');
+          // Fragella returns fields with spaces: "Image URL", "Image URL Transparent"
+          const img   = getField(f, 'Image URL', 'Image URL Transparent', 'imageUrl', 'image_url')
+                     || (Array.isArray(f['Image Fallbacks']) && f['Image Fallbacks'][0])
+                     || '';
+          const isSelected = name === selectedPerfume;
+          return `
+            <div class="perfume-card ${isSelected ? 'selected' : ''}" data-name="${escapeHtml(name)}">
+              ${img
+                ? `<img src="${escapeHtml(img)}" alt="${escapeHtml(name)}"
+                        onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='block';" />
+                   <div style="display:none;font-size:3rem;line-height:80px;text-align:center;">🌸</div>`
+                : `<div style="font-size:3rem;line-height:80px;text-align:center;">🌸</div>`
+              }
+              <div class="perfume-card-name">${escapeHtml(name)}</div>
+              <div class="perfume-card-brand">${escapeHtml(brand)}</div>
+              <div class="perfume-card-select-hint">${isSelected ? '✓ נבחר' : '+ בחר'}</div>
+            </div>`;
+        }).join('')
+      }</div>`;
+    }
+
+    function selectPerfumeFromSearch(name) {
+      if (!name) return;
+      if (!perfumes.includes(name)) {
+        perfumes.push(name);
+        savePerfumes(perfumes);
+        renderPerfumeSelect();
+      }
+      document.getElementById('perfume-select').value = name;
+
+      // Update selected styling on cards
+      document.querySelectorAll('.perfume-card').forEach(c => {
+        const isSelected = c.dataset.name === name;
+        c.classList.toggle('selected', isSelected);
+        const hint = c.querySelector('.perfume-card-select-hint');
+        if (hint) hint.textContent = isSelected ? '✓ נבחר' : '+ בחר';
+      });
+
+      // Scroll form into view
+      document.querySelector('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function handleFragellaSearch() {
+      const query = document.getElementById('fragella-search-input').value.trim();
+      if (!query) return;
+
+      const btn       = document.getElementById('fragella-search-btn');
+      const container = document.getElementById('fragella-results');
+
+      btn.disabled    = true;
+      btn.textContent = 'מחפש...';
+      container.innerHTML = '<div class="empty-state">טוען תוצאות...</div>';
+
+      try {
+        const results = await searchFragella(query);
+        renderSearchResults(results);
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state" style="color:#e74c3c">⚠️ ${escapeHtml(err.message)}</div>`;
+        document.getElementById('search-status').textContent = '';
+      } finally {
+        btn.disabled    = false;
+        btn.textContent = 'חפש';
+      }
+    }
+
+    // --- COLLAPSIBLE ---
+    document.getElementById('completed-toggle').addEventListener('click', function () {
+      this.classList.toggle('open');
+      document.getElementById('completed-content').classList.toggle('open');
+    });
+
+    // --- EVENT LISTENERS ---
+    function handleOrderAction(e) {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (btn.dataset.action === 'complete') completeOrder(id);
+      if (btn.dataset.action === 'delete')   deleteOrder(id);
+    }
+
+    document.getElementById('pending-orders-container').addEventListener('click', handleOrderAction);
+    document.getElementById('completed-orders-container').addEventListener('click', handleOrderAction);
+
+    document.getElementById('fragella-search-btn').addEventListener('click', handleFragellaSearch);
+    document.getElementById('fragella-search-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleFragellaSearch();
+    });
+    document.getElementById('fragella-results').addEventListener('click', function(e) {
+      const card = e.target.closest('.perfume-card');
+      if (card) selectPerfumeFromSearch(card.dataset.name);
+    });
+
+    document.getElementById('submit-order-btn').addEventListener('click', addOrder);
+    document.getElementById('add-perfume-btn').addEventListener('click', addNewPerfume);
+
+    document.getElementById('customer-name').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') addOrder();
+    });
+
+    // --- INIT ---
+    document.getElementById('today-date').textContent =
+      new Date().toLocaleDateString('he-IL', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    renderPerfumeSelect();
+    render();
+  </script>
+</body>
+</html>
